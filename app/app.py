@@ -109,8 +109,6 @@ def orientacion_globo(latitud, longitud):
     eo = "Oeste (América)" if longitud < -25 else ("Este (Asia/Oceanía)" if longitud > 45 else "Central (Europa/África)")
     franja = "Zona Polar" if abs(latitud) > 66.5 else ("Zona Templada" if abs(latitud) > 23.5 else "Zona Tropical")
     return f"{ns} · {eo} ({franja})"
-
-
 def coords_silueta(nombre_dino):
     low = nombre_dino.lower()
     if "saurópodo" in low:
@@ -160,18 +158,17 @@ def dibujar_comparacion_real(longitud_dino, nombre_dino, ratio_alto, dieta_dino)
     return fig
 
 
-@st.cache_data(ttl=3600)
-def obtener_imagenes_wikipedia(clase_predicha):
-    clave = str(clase_predicha).strip().lower()
+@st.cache_data(ttl=3600, show_spinner=False)
+def _consultar_wikimedia_cacheado(clave):
     dino_1, dino_2 = BUSQUEDA_WIKI.get(clave, ("Tyrannosaurus", "Triceratops"))
     resultados = []
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "User-Agent": "ClasificadorDinosauriosApp/1.0 (https://github.com; contacto@proyecto.org)",
         "Accept": "application/json",
     }
 
     for genero, rol in [(dino_1, "Ejemplar principal del grupo"), (dino_2, "Segundo representante")]:
-        for lang in ["en", "es"]:
+        for lang in ["es", "en"]:
             try:
                 url_api = f"https://{lang}.wikipedia.org/w/api.php"
                 params = {
@@ -179,48 +176,49 @@ def obtener_imagenes_wikipedia(clase_predicha):
                     "format": "json",
                     "titles": genero,
                     "prop": "pageimages|extracts|info",
-                    "pithumbsize": 500,
+                    "pithumbsize": 600,
                     "exintro": True,
                     "explaintext": True,
                     "inprop": "url",
                     "redirects": 1,
                 }
                 resp = requests.get(url_api, params=params, headers=headers, timeout=10)
-                if resp.status_code == 200:
-                    pages = resp.json().get("query", {}).get("pages", {})
-                    encontrado = False
-                    for page_id, page_data in pages.items():
-                        if page_id != "-1" and "thumbnail" in page_data:
-                            img_url = page_data["thumbnail"]["source"]
-                            img_resp = requests.get(img_url, headers=headers, timeout=10)
-                            tipo = img_resp.headers.get("Content-Type", "")
-                            if img_resp.status_code == 200 and "image/" in tipo and "svg" not in tipo:
-                                resultados.append({
-                                    "rol": rol,
-                                    "titulo": page_data.get("title", genero),
-                                    "img_bytes": img_resp.content,
-                                    "extracto": page_data.get("extract", ""),
-                                    "url": page_data.get("fullurl", f"https://{lang}.wikipedia.org/wiki/{genero}"),
-                                })
-                                encontrado = True
-                                break
-                    if encontrado:
-                        break
+                if resp.status_code != 200:
+                    continue
+
+                pages = resp.json().get("query", {}).get("pages", {})
+                encontrado = False
+                for page_id, page_data in pages.items():
+                    if page_id != "-1" and "thumbnail" in page_data:
+                        img_url = page_data["thumbnail"]["source"]
+                        img_resp = requests.get(img_url, headers=headers, timeout=10)
+                        if img_resp.status_code == 200 and img_resp.content:
+                            resultados.append({
+                                "rol": rol,
+                                "titulo": page_data.get("title", genero),
+                                "img_bytes": img_resp.content,
+                                "extracto": page_data.get("extract", ""),
+                                "url": page_data.get("fullurl", f"https://{lang}.wikipedia.org/wiki/{genero}"),
+                            })
+                            encontrado = True
+                            break
+                if encontrado:
+                    break
             except Exception:
                 continue
 
     try:
-        commons_api_url = "https://commons.wikimedia.org/w/api.php"
+        commons_api_url = "https://wikimedia.org"
         params_fosil = {
             "action": "query",
             "format": "json",
             "generator": "search",
             "gsrsearch": f"filetype:bitmap {dino_1} skeleton",
             "gsrnamespace": 6,
-            "gsrlimit": 2,
+            "gsrlimit": 3,
             "prop": "imageinfo",
             "iiprop": "url",
-            "iiurlwidth": 500,
+            "iiurlwidth": 600,
         }
         resp_c = requests.get(commons_api_url, params=params_fosil, headers=headers, timeout=10)
         if resp_c.status_code == 200:
@@ -231,14 +229,13 @@ def obtener_imagenes_wikipedia(clase_predicha):
                     thumb_url = iinfo.get("thumburl") or iinfo.get("url")
                     if thumb_url:
                         img_resp = requests.get(thumb_url, headers=headers, timeout=10)
-                        tipo = img_resp.headers.get("Content-Type", "")
-                        if img_resp.status_code == 200 and "image/" in tipo and "svg" not in tipo:
+                        if img_resp.status_code == 200 and img_resp.content:
                             resultados.append({
                                 "rol": "Registro fósil / Esqueleto en museo",
                                 "titulo": f"Fósil de {dino_1}",
                                 "img_bytes": img_resp.content,
                                 "extracto": f"Fotografía de restos fósiles o esqueleto montado perteneciente al género {dino_1} procedente de Wikimedia Commons.",
-                                "url": iinfo.get("descriptionurl", "https://commons.wikimedia.org"),
+                                "url": iinfo.get("descriptionurl", "https://wikimedia.org"),
                             })
                             break
     except Exception:
@@ -247,6 +244,12 @@ def obtener_imagenes_wikipedia(clase_predicha):
     return resultados
 
 
+def obtener_imagenes_wikipedia(clase_predicha):
+    clave = str(clase_predicha).strip().lower()
+    datos = _consultar_wikimedia_cacheado(clave)
+    if not datos:
+        _consultar_wikimedia_cacheado.clear()
+    return datos
 st.title("🦖 Clasificador de Tipo de Dinosaurio")
 st.markdown("Predicción del tipo de dinosaurio a partir de su **longitud**, **antigüedad geológica** y **ubicación del hallazgo**.")
 
@@ -275,24 +278,28 @@ if "lng" not in st.session_state:
 if "ultimo_clic" not in st.session_state:
     st.session_state.ultimo_clic = None
 
+st.session_state.lat_box = float(st.session_state.lat)
+st.session_state.lng_box = float(st.session_state.lng)
+
 st.sidebar.subheader("Ubicación geográfica del hallazgo")
 st.sidebar.caption("👆 Haz clic en el mapa o escribe las coordenadas:")
 
-col_lat, col_lng = st.sidebar.columns(2)
-lat_input = col_lat.number_input(
-    "Latitud", min_value=-90.0, max_value=90.0,
-    value=float(st.session_state.lat), step=0.5
-)
-lng_input = col_lng.number_input(
-    "Longitud", min_value=-180.0, max_value=180.0,
-    value=float(st.session_state.lng), step=0.5
-)
 
-lat_norm, lng_norm = normalizar_coordenadas(lat_input, lng_input)
-if lat_norm != st.session_state.lat or lng_norm != st.session_state.lng:
-    st.session_state.lat = lat_norm
-    st.session_state.lng = lng_norm
-    st.rerun()
+def actualizar_desde_sidebar():
+    lat_n, lng_n = normalizar_coordenadas(st.session_state.lat_box, st.session_state.lng_box)
+    st.session_state.lat = lat_n
+    st.session_state.lng = lng_n
+
+
+col_lat, col_lng = st.sidebar.columns(2)
+col_lat.number_input(
+    "Latitud", min_value=-90.0, max_value=90.0,
+    step=0.5, key="lat_box", on_change=actualizar_desde_sidebar
+)
+col_lng.number_input(
+    "Longitud", min_value=-180.0, max_value=180.0,
+    step=0.5, key="lng_box", on_change=actualizar_desde_sidebar
+)
 
 lat = st.session_state.lat
 lng = st.session_state.lng
@@ -372,10 +379,9 @@ with col_der:
         if clic_actual != st.session_state.ultimo_clic:
             st.session_state.ultimo_clic = clic_actual
             click_lat, click_lng = normalizar_coordenadas(clic_lat_raw, clic_lng_raw)
-            if click_lat != st.session_state.lat or click_lng != st.session_state.lng:
-                st.session_state.lat = click_lat
-                st.session_state.lng = click_lng
-                st.rerun()
+            st.session_state.lat = click_lat
+            st.session_state.lng = click_lng
+            st.rerun()
 
     st.caption(f"📍 **Región geográfica estimada:** {region_texto}")
     st.info("ℹ️ **Nota metodológica:** El modelo fue entrenado con 288 taxones únicos y una restricción de sobreajuste < 5%, por lo que prioriza patrones generales de tamaño, era y paleogeografía.")
