@@ -25,7 +25,9 @@ El sistema abarca desde el Análisis Exploratorio de Datos (EDA) y el control de
 │   └── Informe ejecutivo.pdf                                     # Informe técnico con el resumen y el resultado del modelo de clasificación
 ├── tests/
 │   └── test_modelo.py                                            # Suite de pruebas unitarias y de integridad con Pytest
-└── README.md                                                     # Documentación técnica del proyecto
+├── README.md                                                     # Documentación técnica del proyecto
+│
+└── requirements.txt                                              # Archivo con las librerías necesarias para ejecutar el código
 ```
 
 ---
@@ -100,7 +102,7 @@ El proyecto incluye una suite de pruebas en `pytest` (`test_modelo.py`) que veri
    ```bash
    git clone <url-del-repositorio>
    cd <nombre-del-repositorio>
-   pip install pandas numpy scipy scikit-learn openpyxl joblib matplotlib seaborn streamlit folium streamlit-folium requests pytest
+   pip install -r requirements.txt
    ```
 
 2. **Generar el artefacto del modelo (opcional si ya existe en `models/`):**
