@@ -18,8 +18,8 @@ El sistema abarca desde el Análisis Exploratorio de Datos (EDA) y el control de
 ├── models/
 │   └── modelo_type_dinosaurios.joblib                            # Artefacto serializado (modelo, features y clases)
 ├── notebooks/
-│   ├── 01_eda_preliminar.ipynb                                   # Análisis exploratorio, detección de fugas y granularidad
-│   └── 02_modelado_ensemble.ipynb                                # Entrenamiento, validación cruzada, métricas y análisis de errores
+│   ├── eda_type_dinosausr.ipynb                                  # Análisis exploratorio, detección de fugas y granularidad
+│   └── clasificacion_type_dinosaurs.ipynb                        # Entrenamiento, validación cruzada, métricas y análisis de errores
 ├── report/
 │   ├── Clasificador-Inteligente-de-Hallazgos-Paleontologicos.pdf # Presentación de la idea de negocio
 │   └── Informe ejecutivo.pdf                                     # Informe técnico con el resumen y el resultado del modelo de clasificación
@@ -106,7 +106,7 @@ El proyecto incluye una suite de pruebas en `pytest` (`test_modelo.py`) que veri
    ```
 
 2. **Generar el artefacto del modelo (opcional si ya existe en `models/`):**
-   Ejecutar secuencialmente las celdas del notebook `02_modelado_ensemble.ipynb` para entrenar y exportar `models/modelo_type_dinosaurios.joblib`.
+   Ejecutar secuencialmente las celdas del notebook `clasificacion_type_dinosaurs.ipynb` para entrenar y exportar `models/modelo_type_dinosaurios.joblib`.
 
 3. **Ejecutar la batería de pruebas:**
    ```bash
