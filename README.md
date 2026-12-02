@@ -11,17 +11,21 @@ El sistema abarca desde el Análisis Exploratorio de Datos (EDA) y el control de
 ## 🏗️ Arquitectura y Estructura del Repositorio
 
 ```text
+├── app/
+│   └──app.py                                                     # Aplicación web interactiva desarrollada en Streamlit
 ├── data/
-│   └── dinosaurs.xlsx                 # Dataset original de hallazgos fósiles (4.951 registros)
+│   └── dinosaurs.xlsx                                            # Dataset original de hallazgos fósiles (4.951 registros)
 ├── models/
-│   └── modelo_type_dinosaurios.joblib # Artefacto serializado (modelo, features y clases)
+│   └── modelo_type_dinosaurios.joblib                            # Artefacto serializado (modelo, features y clases)
 ├── notebooks/
-│   ├── 01_eda_preliminar.ipynb        # Análisis exploratorio, detección de fugas y granularidad
-│   └── 02_modelado_ensemble.ipynb     # Entrenamiento, validación cruzada, métricas y análisis de errores
+│   ├── 01_eda_preliminar.ipynb                                   # Análisis exploratorio, detección de fugas y granularidad
+│   └── 02_modelado_ensemble.ipynb                                # Entrenamiento, validación cruzada, métricas y análisis de errores
+├── report/
+│   ├── Clasificador-Inteligente-de-Hallazgos-Paleontologicos.pdf # Presentación de la idea de negocio
+│   └── Informe ejecutivo.pdf                                     # Informe técnico con el resumen y el resultado del modelo de clasificación
 ├── tests/
-│   └── test_modelo.py                 # Suite de pruebas unitarias y de integridad con Pytest
-├── app.py                             # Aplicación web interactiva desarrollada en Streamlit
-└── README.md                          # Documentación técnica del proyecto
+│   └── test_modelo.py                                            # Suite de pruebas unitarias y de integridad con Pytest
+└── README.md                                                     # Documentación técnica del proyecto
 ```
 
 ---
